@@ -13,6 +13,34 @@ class MutableTrackedListTest {
         TrackedList.Clear(oldElements.toList())
 
     @Test
+    fun testReadSnapshotsNewestToOldest() {
+        val first = MutableTrackedList(mutableListOf(1))
+        val second = first.add(2)
+        val third = second.add(3)
+
+        assertEquals(listOf(1, 2, 3), third)
+        assertEquals(listOf(1, 2), second)
+        assertEquals(listOf(1), first)
+    }
+
+    @Test
+    fun testRemoveAllWithDuplicates() {
+        val original = MutableTrackedList(mutableListOf(1, 2, 1))
+        val result = original.removeAll(listOf(1))
+
+        assertEquals(listOf(2), result)
+        assertEquals(listOf(2 del 1, 0 del 1), result.getChangesSince(original).toList())
+        assertEquals(listOf(0 add 1, 2 add 1), original.getChangesSince(result).toList())
+    }
+
+    @Test
+    fun testRemoveAllWithRepeatedArgument() {
+        val original = MutableTrackedList(mutableListOf(1, 2, 3))
+        assertEquals(listOf(1, 3), original.removeAll(listOf(2, 2)))
+        assertEquals(listOf(1, 2, 3), original)
+    }
+
+    @Test
     fun testChanges() {
         val le = MutableTrackedList<Int>()
         assertEquals(listOf(), le.getChangesSince(le).toList())

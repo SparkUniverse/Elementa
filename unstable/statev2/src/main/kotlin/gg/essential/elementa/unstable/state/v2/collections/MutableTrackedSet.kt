@@ -104,7 +104,7 @@ class MutableTrackedSet<E> private constructor(
 
     fun add(element: E) = if (element in this) this else fork(Diff.Addition(element))
     fun addAll(elements: Collection<E>): MutableTrackedSet<E> {
-        val diffs = elements.mapNotNull { element ->
+        val diffs = elements.toSet().mapNotNull { element ->
             if (element in this) null else Diff.Addition(element)
         }
         return if (diffs.isEmpty()) this else fork(Diff.Multiple(diffs))
@@ -114,7 +114,7 @@ class MutableTrackedSet<E> private constructor(
 
     fun remove(element: E) = if (element in this) fork(Diff.Removal(element)) else this
     fun removeAll(elements: Collection<E>): MutableTrackedSet<E> {
-        val diffs = elements.mapNotNull { element ->
+        val diffs = elements.toSet().mapNotNull { element ->
             if (element in this) Diff.Removal(element) else null
         }
         return if (diffs.isEmpty()) this else fork(Diff.Multiple(diffs))
