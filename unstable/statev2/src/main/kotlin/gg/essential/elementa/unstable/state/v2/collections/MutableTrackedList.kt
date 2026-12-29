@@ -32,7 +32,7 @@ class MutableTrackedList<E> private constructor(
     private fun computeRealList(): MutableList<E> {
         val generations = generateSequence(this) { if (it.maybeRealList != null) null else it.nextList }.toList()
         val list = generations.last().realList.toMutableList()
-        for (i in generations.indices.reversed()) {
+        for (i in generations.lastIndex - 1 downTo 0) {
             generations[i].nextDiff?.revert(list)
         }
         maybeRealList = list
