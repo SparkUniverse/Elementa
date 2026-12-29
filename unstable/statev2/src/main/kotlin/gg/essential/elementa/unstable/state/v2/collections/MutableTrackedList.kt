@@ -116,10 +116,9 @@ class MutableTrackedList<E> private constructor(
     }
     fun removeAt(index: Int) = fork(Diff.Removal(index, this[index]))
     fun removeAll(elements: Collection<E>): MutableTrackedList<E> {
-        val diffs = elements.mapNotNull { element ->
-            val index = indexOf(element)
-            if (index == -1) null else Diff.Removal(index, element)
-        }.sortedBy { -it.index }
+        val diffs = realList.mapIndexedNotNull { index, element ->
+            if (element in elements) Diff.Removal(index, element) else null
+        }.reversed()
         return if (diffs.isEmpty()) this else fork(Diff.Multiple(diffs))
     }
     fun retainAll(elements: Collection<E>): MutableTrackedList<E> {
