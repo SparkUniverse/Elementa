@@ -12,6 +12,7 @@ import gg.essential.universal.UMatrixStack
 import gg.essential.universal.render.UGpuTextureView
 import gg.essential.universal.render.font.UFontRenderer
 import java.awt.Color
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 class VanillaFontRenderer : FontProvider {
@@ -38,6 +39,8 @@ class VanillaFontRenderer : FontProvider {
         shadow: Boolean,
         shadowColor: Color?
     ) {
+        if (string.isEmpty()) return
+
         // Fast-path for legacy-style rendering
         if (extractor is ImmediateElementaExtractor) {
             @Suppress("DEPRECATION")
@@ -58,11 +61,17 @@ class VanillaFontRenderer : FontProvider {
         val shadowOffset = if (shadow) SHADOW_HEIGHT else 0f
         val width = (getStringWidth(string, 0f) + shadowOffset) * scale
         val height = (getStringHeight(string, 0f) + shadowOffset) * scale
+
+        // Pad with maximum offsets for vanilla font
+        val xPadding = ceil((OVERFLOW_ITALIC + OVERFLOW_BOLD) * scale).toInt()
+        val topPadding = ceil((OVERFLOW_ASCENDER + OVERFLOW_BOLD) * scale).toInt()
+        val bottomPadding = ceil(OVERFLOW_BOLD * scale).toInt()
+
         extractor.special(
-            x,
-            y,
-            x + width.roundToInt(),
-            y + height.roundToInt(),
+            x - xPadding,
+            y - topPadding,
+            x + width.roundToInt() + xPadding,
+            y + height.roundToInt() + bottomPadding,
             FontSpecialRendererFactory,
             FontRendererArgs(
                 string,
@@ -70,6 +79,8 @@ class VanillaFontRenderer : FontProvider {
                 shadow,
                 shadowColor?.rgb,
                 scale,
+                xPadding,
+                topPadding
             )
         )
     }
@@ -130,6 +141,15 @@ class VanillaFontRenderer : FontProvider {
 
         /** Extra height if shadows are enabled. */
         const val SHADOW_HEIGHT = 1f
+
+        /** How much a glyph can go outside the normal bounds if it is bold (see BakedSheetGlyph). */
+        internal const val OVERFLOW_BOLD = 0.1f
+
+        /** Maximum ascender of vanilla font (for letters like É). */
+        internal const val OVERFLOW_ASCENDER = 3
+
+        /** Maximum amount a glyph can go outside normal bounds for italic text with vanilla font. */
+        internal const val OVERFLOW_ITALIC = 1.25f
     }
 }
 
@@ -139,6 +159,8 @@ private class FontRendererArgs(
     val shadow: Boolean,
     val shadowColor: Int?,
     val scale: Float,
+    val xOffset: Int,
+    val yOffset: Int,
 )
 
 private object FontSpecialRendererFactory : SpecialRenderer.Factory<FontRendererArgs> {
@@ -156,7 +178,15 @@ private class FontSpecialRenderer : SpecialRenderer<FontRendererArgs> {
 
     override fun render(destination: UGpuTextureView, instances: List<SpecialRenderer.Instance<FontRendererArgs>>) {
         renderer.render(destination, instances.map {
-            UFontRenderer.Text(it.dstX, it.dstY, it.args.scale, it.args.text, it.args.color, it.args.shadow, it.args.shadowColor)
+            UFontRenderer.Text(
+                it.dstX + it.args.xOffset,
+                it.dstY + it.args.yOffset,
+                it.args.scale,
+                it.args.text,
+                it.args.color,
+                it.args.shadow,
+                it.args.shadowColor
+            )
         })
     }
 
