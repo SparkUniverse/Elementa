@@ -70,9 +70,9 @@ class ListDrawable(
             val dotWidth = '.'.width()
             drawables.indices.filter {
                 drawables[it] !is ListDrawable
-            }.maxOf {
+            }.maxOfOrNull {
                 it.toString().width() + dotWidth
-            }
+            } ?: 0f
         } else {
             val symbols = config.listConfig.unorderedSymbols
             symbols[indentLevel % symbols.length].width()
@@ -106,7 +106,8 @@ class ListDrawable(
             } ?: 0f
         } ?: 0f
 
-        currY -= elementSpacing
+        if (listItems.isNotEmpty())
+            currY -= elementSpacing
         currY += marginBottom
 
         val height = currY - y
@@ -129,9 +130,13 @@ class ListDrawable(
         listItems.forEach { it.extract(extractor, state) }
     }
 
+    override fun hasSelectableContent() = drawables.hasSelectableContent()
     override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = drawables.cursorAt(mouseX, mouseY, dragged, mouseButton)
     override fun cursorAtStart() = drawables.cursorAtStart()
     override fun cursorAtEnd() = drawables.cursorAtEnd()
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = drawables.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+    override fun cursorAtStartOrNull() = drawables.cursorAtStartOrNull()
+    override fun cursorAtEndOrNull() = drawables.cursorAtEndOrNull()
 
     override fun selectedText(asMarkdown: Boolean) = listItems.joinToString(separator = "\n") {
         it.selectedText(asMarkdown)
@@ -167,7 +172,12 @@ class ListDrawable(
         override fun layoutImpl(x: Float, y: Float, width: Float): Layout {
             val nonDrawableSpace = symbolWidth + symbolPaddingRight
             drawable.layout(x + nonDrawableSpace, y, width - nonDrawableSpace)
-            return Layout(x, y, width, drawable.height)
+            val height = if (drawable !is ListDrawable) {
+                drawable.height.coerceAtLeast(9f)
+            } else {
+                drawable.height
+            }
+            return Layout(x, y, width, height)
         }
 
         @Deprecated("`draw`-style rendering is deprecated. Use `extract` instead.")
@@ -185,11 +195,19 @@ class ListDrawable(
             drawable.extract(extractor, state)
         }
 
+        override fun hasSelectableContent() = drawable.hasSelectableContent()
+
         override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) =
             drawable.cursorAt(mouseX, mouseY, dragged, mouseButton)
 
         override fun cursorAtStart() = drawable.cursorAtStart()
         override fun cursorAtEnd() = drawable.cursorAtEnd()
+
+        override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) =
+            drawable.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+
+        override fun cursorAtStartOrNull() = drawable.cursorAtStartOrNull()
+        override fun cursorAtEndOrNull() = drawable.cursorAtEndOrNull()
 
         override fun selectedText(asMarkdown: Boolean): String {
             if (!hasSelectedText())

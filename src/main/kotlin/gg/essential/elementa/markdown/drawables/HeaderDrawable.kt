@@ -86,9 +86,13 @@ class HeaderDrawable(
         }
     }
 
+    override fun hasSelectableContent() = paragraph.hasSelectableContent()
     override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = paragraph.cursorAt(mouseX, mouseY, dragged, mouseButton)
     override fun cursorAtStart() = paragraph.cursorAtStart()
     override fun cursorAtEnd() = paragraph.cursorAtEnd()
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = paragraph.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+    override fun cursorAtStartOrNull() = paragraph.cursorAtStartOrNull()
+    override fun cursorAtEndOrNull() = paragraph.cursorAtEndOrNull()
 
     override fun selectedText(asMarkdown: Boolean): String {
         if (!hasSelectedText())

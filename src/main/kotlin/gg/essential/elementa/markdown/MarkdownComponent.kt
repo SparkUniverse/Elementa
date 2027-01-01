@@ -80,7 +80,7 @@ class MarkdownComponent(
             val xShift = getLeft() - baseX
             val yShift = getTop() - baseY
             cursor =
-                drawables.cursorAt(it.absoluteX - xShift, it.absoluteY - yShift, dragged = false, it.mouseButton)
+                drawables.cursorAtOrNull(it.absoluteX - xShift, it.absoluteY - yShift, dragged = false, it.mouseButton)
 
             selection?.remove()
             selection = null
@@ -88,7 +88,7 @@ class MarkdownComponent(
         }
         if (!disableSelection) {
             onMouseClick {
-                canDrag = true
+                canDrag = cursor != null
             }
 
             onMouseRelease {
@@ -99,16 +99,18 @@ class MarkdownComponent(
                 if (mouseButton != 0 || !canDrag)
                     return@onMouseDrag
 
+                val startCursor = cursor ?: return@onMouseDrag
+
                 val x = baseX + mouseX.coerceIn(0f, getWidth())
                 val y = baseY + mouseY.coerceIn(0f, getHeight())
 
-                val otherEnd = drawables.cursorAt(x, y, dragged = true, mouseButton)
+                val otherEnd = drawables.cursorAtOrNull(x, y, dragged = true, mouseButton) ?: return@onMouseDrag
 
-                if (cursor == otherEnd)
+                if (startCursor == otherEnd)
                     return@onMouseDrag
 
                 selection?.remove()
-                selection = Selection.fromCursors(cursor!!, otherEnd)
+                selection = Selection.fromCursors(startCursor, otherEnd)
                 grabWindowFocus()
             }
 
@@ -146,6 +148,10 @@ class MarkdownComponent(
      * by a call to layout().
      */
     private fun reparse() {
+        cursor = null
+        selection?.remove()
+        selection = null
+        canDrag = false
         drawables.setDrawables(MarkdownRenderer(textState.get(), this, config).render())
     }
 

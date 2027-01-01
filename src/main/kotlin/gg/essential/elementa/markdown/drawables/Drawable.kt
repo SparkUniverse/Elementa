@@ -109,6 +109,15 @@ abstract class Drawable(val md: MarkdownComponent) {
      */
     abstract fun cursorAtEnd(): Cursor<*>
 
+    internal open fun hasSelectableContent(): Boolean = true
+
+    internal open fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*>? =
+        cursorAt(mouseX, mouseY, dragged, mouseButton)
+
+    internal open fun cursorAtStartOrNull(): Cursor<*>? = cursorAtStart()
+
+    internal open fun cursorAtEndOrNull(): Cursor<*>? = cursorAtEnd()
+
     /**
      * Whether or not this drawable contains a selected TextDrawable anywhere
      * in its children tree
@@ -180,8 +189,7 @@ abstract class Drawable(val md: MarkdownComponent) {
          */
         fun trim(drawable: Drawable) {
             if (drawable is DrawableList) {
-                drawable.first().insertSpaceBefore = false
-                drawable.last().insertSpaceAfter = false
+                trim(drawable)
             } else {
                 drawable.insertSpaceBefore = false
                 drawable.insertSpaceAfter = false

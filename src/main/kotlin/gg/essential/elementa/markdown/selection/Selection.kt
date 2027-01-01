@@ -84,23 +84,29 @@ class Selection private constructor(val start: Cursor<*>, val end: Cursor<*>) {
             return nextTarget
 
         var nextContainer: Drawable = drawable.parent ?: return null
-        while (nextContainer.next == null) {
-            if (nextContainer.parent == null)
-                return null
-            nextContainer = nextContainer.parent!!
+        while (true) {
+            var sibling = nextContainer.next
+            while (sibling != null) {
+                val target = firstTargetChild(sibling)
+                if (target != null)
+                    return target
+                sibling = sibling.next
+            }
+            nextContainer = nextContainer.parent ?: return null
         }
-
-        return firstTargetChild(nextContainer.next!!)
     }
 
     private fun firstTargetChild(drawable: Drawable): Drawable? {
         if (drawable is TextDrawable || drawable is ImageDrawable)
             return drawable
 
-        if (drawable.children.isEmpty())
-            return null
+        for (child in drawable.children) {
+            val target = firstTargetChild(child)
+            if (target != null)
+                return target
+        }
 
-        return firstTargetChild(drawable.children.first())
+        return null
     }
 
     private fun setSelected(
