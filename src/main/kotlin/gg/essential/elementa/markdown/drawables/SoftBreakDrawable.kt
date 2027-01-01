@@ -20,6 +20,11 @@ class SoftBreakDrawable(md: MarkdownComponent) : Drawable(md) {
         TODO("Not yet implemented")
     }
 
+    override fun hasSelectableContent() = false
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*>? = null
+    override fun cursorAtStartOrNull(): Cursor<*>? = null
+    override fun cursorAtEndOrNull(): Cursor<*>? = null
+
     override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*> {
         TODO("Not yet implemented")
     }

@@ -50,7 +50,9 @@ class DrawableList(
         return Layout(x, y, width, height)
     }
 
-    override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*> {
+    override fun hasSelectableContent(): Boolean = drawables.any { it.hasSelectableContent() }
+
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*>? {
         // Used for positioning the cursor in-between drawables if no
         // drawable is being directly hovered
         var closestDrawable: Drawable? = null
@@ -58,8 +60,14 @@ class DrawableList(
         var direction: Direction? = null
 
         for (drawable in drawables) {
+            if (!drawable.hasSelectableContent()) continue
+
             if (drawable.isHovered(mouseX, mouseY)) {
-                return drawable.cursorAt(mouseX, mouseY, dragged, mouseButton)
+                val cursor = drawable.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+                if (cursor != null) {
+                    return cursor
+                }
+                continue
             } else {
                 if (mouseY < drawable.y) {
                     if (drawable.y - mouseY < closestDistance) {
@@ -68,7 +76,7 @@ class DrawableList(
                         closestDrawable = drawable
                     }
                 } else if (mouseY > drawable.y + drawable.height) {
-                    if (drawable.y + drawable.height - mouseY < closestDistance) {
+                    if (mouseY - (drawable.y + drawable.height) < closestDistance) {
                         direction = Direction.Down
                         closestDistance = mouseY - (drawable.y + drawable.height)
                         closestDrawable = drawable
@@ -86,19 +94,31 @@ class DrawableList(
         }
 
         if (closestDrawable == null || closestDistance == Float.MAX_VALUE || direction == null)
-            TODO()
+            return null
 
         return when (direction) {
-            Direction.Up -> closestDrawable.cursorAtStart()
-            Direction.Down -> closestDrawable.cursorAtEnd()
+            Direction.Up -> closestDrawable.cursorAtStartOrNull()
+            Direction.Down -> closestDrawable.cursorAtEndOrNull()
             Direction.Left, Direction.Right ->
-                closestDrawable.cursorAt(mouseX, mouseY, dragged, mouseButton)
+                closestDrawable.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
         }
     }
 
-    override fun cursorAtStart() = drawables.first().cursorAtStart()
+    override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*> =
+        cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+            ?: throw NoSuchElementException("DrawableList has no selectable drawables")
 
-    override fun cursorAtEnd() = drawables.last().cursorAtEnd()
+    override fun cursorAtStartOrNull(): Cursor<*>? =
+        drawables.firstNotNullOfOrNull { it.cursorAtStartOrNull() }
+
+    override fun cursorAtEndOrNull(): Cursor<*>? =
+        drawables.asReversed().firstNotNullOfOrNull { it.cursorAtEndOrNull() }
+
+    override fun cursorAtStart(): Cursor<*> =
+        cursorAtStartOrNull() ?: throw NoSuchElementException("DrawableList has no selectable drawables")
+
+    override fun cursorAtEnd(): Cursor<*> =
+        cursorAtEndOrNull() ?: throw NoSuchElementException("DrawableList has no selectable drawables")
 
     @Deprecated("`draw`-style rendering is deprecated. Use `extract` instead.")
     override fun draw(matrixStack: UMatrixStack, state: DrawState) {

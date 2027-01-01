@@ -299,7 +299,9 @@ class ParagraphDrawable(
         drawables.forEach { it.extract(extractor, state) }
     }
 
-    override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*> {
+    override fun hasSelectableContent() = children.any { it is TextDrawable || it is ImageDrawable }
+
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*>? {
         // Account for padding between lines
         // TODO: Don't account for this padding for the first and last lines?
         val linePadding = config.paragraphConfig.spaceBetweenLines / 2f
@@ -316,15 +318,16 @@ class ParagraphDrawable(
         // If not, we'll just select either the start of end of the component,
         // depending on the mouseY position
         if (firstInRow == null) {
-            if (mouseY < drawables.first().y - linePadding) {
+            val firstDrawable = children.firstOrNull() ?: return null
+            if (mouseY < firstDrawable.y - linePadding) {
                 // The position occurs before this paragraph, so we just
                 // select the start of this paragraph
-                return cursorAtStart()
+                return cursorAtStartOrNull()
             }
 
             // The mouse isn't in this drawable, and it isn't before this
             // drawable, so it must be after this drawable
-            return cursorAtEnd()
+            return cursorAtEndOrNull()
         }
 
         // Step 2: Get to the correct text drawable
@@ -335,7 +338,7 @@ class ParagraphDrawable(
             // start of the current component. We don't have to walk the text
             // siblings (using text.previous) because firstTextInRow is the
             // first text component which has an acceptable y-range.
-            return firstInRow.cursorAtStart()
+            return firstInRow.cursorAtStartOrNull()
         }
 
         // We've selected a drawable based on the y position, now we must do
@@ -357,13 +360,13 @@ class ParagraphDrawable(
             if (nextDrawable !is TextDrawable && nextDrawable !is ImageDrawable) {
                 // currentText is the last text in this paragraph, so we'll just
                 // select its end
-                return currentDrawable.cursorAtEnd()
+                return currentDrawable.cursorAtEndOrNull()
             }
 
             if (mouseY !in yRange(nextDrawable)) {
                 // As mentioned above, the mouse is to the right of this paragraph
                 // component
-                return currentDrawable.cursorAtEnd()
+                return currentDrawable.cursorAtEndOrNull()
             }
 
             currentDrawable = nextDrawable
@@ -375,7 +378,7 @@ class ParagraphDrawable(
             return ImageCursor(currentDrawable)
 
         if (currentDrawable !is TextDrawable)
-            TODO()
+            return null
 
         // Step 4: If the current text is linked, open it (only if we're not dragging though)
         // TODO: Confirmation modal somehow?
@@ -425,8 +428,21 @@ class ParagraphDrawable(
         return currentDrawable.cursorAtEnd()
     }
 
-    override fun cursorAtStart() = drawables.first { it is TextDrawable || it is ImageDrawable }.cursorAtStart()
-    override fun cursorAtEnd() = drawables.last { it is TextDrawable || it is ImageDrawable }.cursorAtEnd()
+    override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int): Cursor<*> =
+        cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+            ?: throw NoSuchElementException("ParagraphDrawable has no selectable drawables")
+
+    override fun cursorAtStartOrNull(): Cursor<*>? =
+        children.firstOrNull { it is TextDrawable || it is ImageDrawable }?.cursorAtStartOrNull()
+
+    override fun cursorAtEndOrNull(): Cursor<*>? =
+        children.lastOrNull { it is TextDrawable || it is ImageDrawable }?.cursorAtEndOrNull()
+
+    override fun cursorAtStart(): Cursor<*> =
+        cursorAtStartOrNull() ?: throw NoSuchElementException("ParagraphDrawable has no selectable drawables")
+
+    override fun cursorAtEnd(): Cursor<*> =
+        cursorAtEndOrNull() ?: throw NoSuchElementException("ParagraphDrawable has no selectable drawables")
 
     override fun selectedText(asMarkdown: Boolean): String {
         return drawables.filter {

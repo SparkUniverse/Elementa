@@ -82,9 +82,13 @@ class BlockquoteDrawable(md: MarkdownComponent, val drawables: DrawableList) : D
         drawables.forEach { it.extract(extractor, state) }
     }
 
+    override fun hasSelectableContent() = drawables.hasSelectableContent()
     override fun cursorAt(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = drawables.cursorAt(mouseX, mouseY, dragged, mouseButton)
     override fun cursorAtStart() = drawables.cursorAtStart()
     override fun cursorAtEnd() = drawables.cursorAtEnd()
+    override fun cursorAtOrNull(mouseX: Float, mouseY: Float, dragged: Boolean, mouseButton: Int) = drawables.cursorAtOrNull(mouseX, mouseY, dragged, mouseButton)
+    override fun cursorAtStartOrNull() = drawables.cursorAtStartOrNull()
+    override fun cursorAtEndOrNull() = drawables.cursorAtEndOrNull()
 
     override fun selectedText(asMarkdown: Boolean): String {
         if (!hasSelectedText())
